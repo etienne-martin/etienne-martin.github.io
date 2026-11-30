@@ -478,9 +478,7 @@ function renderHtml(
   const documentTitle =
     page.route === "/" ? pageTitle : `${pageTitle} — ${config.title}`;
   const description = escapeAttribute(
-    page.route.startsWith("/writing/")
-      ? page.frontMatter.description.trim()
-      : config.description,
+    page.frontMatter.description?.trim() || config.description,
   );
   const title = escapeAttribute(documentTitle);
   const socialTitle = escapeAttribute(pageTitle);
@@ -549,7 +547,11 @@ ${content.trimEnd()}
     <footer class="site-footer">
       <hr>
       <br>
-      <p>© ${copyrightYear} ${siteTitle}</p>
+      <p>
+        ${markdown.renderInline("[Privacy](/privacy/)")}<br>
+        <br>
+        © ${copyrightYear} ${siteTitle}
+      </p>
     </footer>
   </body>
 </html>

@@ -1,4 +1,4 @@
-# Etienne Martin
+# [Etienne Martin](/)
 
 I’m a software engineer and architect based in Lisbon, Portugal. I build distributed systems for large-scale video delivery. I’ve worked in technology since 2007, starting out with a mix of creative and technical work.
 

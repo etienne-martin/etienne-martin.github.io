@@ -23,6 +23,7 @@ const rootDirectory = path.resolve(
 const articlePath = "writing/let-the-browser-do-it-for-you";
 const sourceArticleDirectory = path.join(rootDirectory, "content", articlePath);
 const outputArticleDirectory = path.join(rootDirectory, "dist", articlePath);
+const privacySourcePath = path.join(rootDirectory, "content/privacy/index.md");
 
 await build({ silent: true });
 
@@ -70,8 +71,10 @@ function getResponsiveArticleImageFilename(width, format) {
 const [
   source,
   articleRawSource,
+  privacyRawSource,
   html,
   articleHtml,
+  privacyHtml,
   styles,
   emittedSource,
   emittedArticleSource,
@@ -84,8 +87,10 @@ const [
 ] = await Promise.all([
   readFile(path.join(rootDirectory, "content/index.md"), "utf8"),
   readFile(path.join(sourceArticleDirectory, "index.md"), "utf8"),
+  readFile(privacySourcePath, "utf8"),
   readFile(path.join(rootDirectory, "dist/index.html"), "utf8"),
   readFile(path.join(outputArticleDirectory, "index.html"), "utf8"),
+  readFile(path.join(rootDirectory, "dist/privacy/index.html"), "utf8"),
   readFile(path.join(rootDirectory, "dist", stylesheetFilename), "utf8"),
   readFile(path.join(rootDirectory, "dist/index.md"), "utf8"),
   readFile(path.join(outputArticleDirectory, "index.md"), "utf8"),
@@ -270,15 +275,34 @@ test("builds every page from its Markdown source", () => {
       }).trimEnd(),
     ),
   );
+  const { body, frontMatter } = parseFrontMatter(
+    privacyRawSource,
+    privacySourcePath,
+  );
+  assert.ok(privacyHtml.includes(renderMarkdown(body).trimEnd()));
+  assert.match(privacyHtml, /<title>Privacy — Etienne Martin<\/title>/u);
+  assert.ok(
+    privacyHtml.includes(
+      '<link rel="canonical" href="https://etiennemartin.ca/privacy/">',
+    ),
+  );
+  assert.ok(
+    privacyHtml.includes(
+      `<meta name="description" content="${frontMatter.description}">`,
+    ),
+  );
 });
 
-test("adds an automated copyright footer to every page", () => {
+test("puts the Markdown-styled privacy link on its own line above the copyright", () => {
   const copyrightYear = new Date().getUTCFullYear();
   const footer = new RegExp(
-    `<footer class="site-footer">\\s*<hr>\\s*<br>\\s*<p>© ${copyrightYear} Etienne Martin<\\/p>\\s*<\\/footer>`,
+    '<footer class="site-footer">\\s*<hr>\\s*<br>\\s*<p>\\s*' +
+      '<a class="md-link" data-href="/privacy/" href="/privacy/">' +
+      '<span class="md-link-label">Privacy</span></a><br>\\s*<br>\\s*' +
+      `© ${copyrightYear} Etienne Martin\\s*</p>\\s*</footer>`,
   );
 
-  for (const document of [html, articleHtml]) {
+  for (const document of [html, articleHtml, privacyHtml]) {
     assert.match(document, footer);
     assert.equal(document.match(/<footer class="site-footer">/g)?.length, 1);
   }
@@ -291,20 +315,21 @@ test("adds an automated copyright footer to every page", () => {
   assert.match(styles, /\.site-footer\s*{[^}]*font: inherit;/s);
 });
 
-test("adds a Markdown-styled home link to article pages", () => {
+test("links the homepage heading and provides a Home link on inner pages", () => {
   assert.doesNotMatch(html, /<nav class="site-navigation"/u);
   assert.match(
-    articleHtml,
-    /<main>\s*<nav class="site-navigation" aria-label="Site">[\s\S]*?<a class="md-link" data-href="\/" href="\/"><span class="md-link-label">Home<\/span><\/a>[\s\S]*?<\/nav>\s*<article>/u,
+    html,
+    /<h1><a class="md-link" data-href="\/" href="\/"><span class="md-link-label">Etienne Martin<\/span><\/a><\/h1>/u,
   );
-  assert.equal(
-    articleHtml.match(/<nav class="site-navigation"/gu)?.length,
-    1,
-  );
-  assert.doesNotMatch(
-    articleHtml,
-    /href="\/"[^>]*target="_blank"/u,
-  );
+
+  for (const document of [articleHtml, privacyHtml]) {
+    assert.match(
+      document,
+      /<main>\s*<nav class="site-navigation" aria-label="Site">[\s\S]*?<a class="md-link" data-href="\/" href="\/"><span class="md-link-label">Home<\/span><\/a>[\s\S]*?<\/nav>\s*<article>/u,
+    );
+    assert.equal(document.match(/<nav class="site-navigation"/gu)?.length, 1);
+    assert.doesNotMatch(document, /href="\/"[^>]*target="_blank"/u);
+  }
 });
 
 test("fingerprints generated assets from their contents", () => {
